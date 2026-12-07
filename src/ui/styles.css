@@ -206,6 +206,14 @@ body {
   font-weight: 700;
 }
 
+.hero-pin {
+  width: 15px;
+  height: 15px;
+  flex: 0 0 auto;
+  align-self: center;
+  color: var(--brand);
+}
+
 .hero-arrow {
   color: var(--brand);
   font-weight: 700;
@@ -315,68 +323,107 @@ body {
   color: var(--ink-3);
 }
 
-/* corridor line of stops */
-.corridor-line {
-  min-width: 0;
-  max-width: 100%;
-  overflow-x: auto;
-  padding: 2px 0 6px;
-  scrollbar-width: thin;
-  scroll-snap-type: x proximity;
-  -webkit-overflow-scrolling: touch;
-  -webkit-mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 22px), transparent 100%);
-  mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 22px), transparent 100%);
+/* route map */
+.route-map {
+  position: relative;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 10px 10px 8px;
+  overflow: hidden;
+  background:
+    repeating-linear-gradient(0deg, transparent 0 23px, color-mix(in srgb, var(--ink) 4%, transparent) 23px 24px),
+    repeating-linear-gradient(90deg, transparent 0 23px, color-mix(in srgb, var(--ink) 4%, transparent) 23px 24px),
+    var(--surface-2);
 }
 
-.corridor-track {
+.route-map-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 2px 6px 8px;
+}
+
+.route-map-name {
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+.route-map-compass {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 0.62rem;
+  font-weight: 700;
+  color: var(--ink-3);
+}
+
+.route-map-compass svg {
+  width: 12px;
+  height: 12px;
+}
+
+.route-stops {
   position: relative;
   display: flex;
-  gap: 2px;
-  width: max-content;
-  min-width: 100%;
-  padding: 0 4px;
+  flex-direction: column;
 }
 
-.corridor-track::before {
+.route-stops::before {
   content: "";
   position: absolute;
-  top: 15px;
-  left: 0;
-  right: 0;
-  height: 2px;
-  background: linear-gradient(90deg, transparent, var(--line-2) 5%, var(--line-2) 95%, transparent);
+  top: 18px;
+  bottom: 18px;
+  left: 22px;
+  width: 6px;
+  border-radius: 3px;
+  background: var(--brand);
+  box-shadow: 0 0 0 3px var(--surface);
   z-index: 0;
 }
 
 .stop-node {
   position: relative;
   z-index: 1;
-  flex: 0 0 auto;
-  width: 92px;
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 7px;
-  padding: 0 2px;
+  gap: 12px;
+  width: 100%;
+  padding: 8px 10px;
   border: 0;
+  border-radius: 10px;
   background: transparent;
   font: inherit;
-  color: inherit;
+  text-align: left;
   cursor: pointer;
-  scroll-snap-align: center;
+  transition: background 0.15s;
+}
+
+.stop-node:hover {
+  background: color-mix(in srgb, var(--ink) 4%, transparent);
+}
+
+.stop-node.is-active {
+  background: color-mix(in srgb, var(--brand) 9%, transparent);
 }
 
 .stop-dot {
   width: 30px;
   height: 30px;
+  flex: 0 0 30px;
   display: grid;
   place-items: center;
   border-radius: 50%;
   background: var(--surface);
   border: 2px solid var(--line-2);
-  font-size: 0.78rem;
+  font-size: 0.74rem;
   font-weight: 700;
   color: var(--ink-2);
+  position: relative;
+  z-index: 2;
   transition: background 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s;
 }
 
@@ -388,20 +435,52 @@ body {
   background: var(--brand);
   border-color: var(--brand);
   color: var(--brand-ink);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--brand) 20%, transparent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--brand) 22%, transparent);
+}
+
+.stop-body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
 }
 
 .stop-name {
-  font-size: 0.7rem;
-  line-height: 1.15;
-  text-align: center;
-  color: var(--ink-3);
-  font-weight: 500;
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--ink);
 }
 
 .stop-node.is-active .stop-name {
-  color: var(--ink);
   font-weight: 700;
+}
+
+.stop-near {
+  font-size: 0.7rem;
+  color: var(--ink-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.stop-you {
+  display: none;
+  flex: 0 0 auto;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--brand);
+  color: var(--brand-ink);
+  font-size: 0.58rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.stop-node.is-active .stop-you {
+  display: inline-block;
 }
 
 /* landmarks */

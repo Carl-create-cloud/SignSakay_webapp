@@ -130,13 +130,25 @@ export function mountApp(root: HTMLElement): void {
 
   const dirMeta = dataset.directions;
   const stopNodes = stops
-    .map(
-      (s) => `
-        <button type="button" class="stop-node${s.id === state.stopId ? ' is-active' : ''}" data-stop="${escapeHtml(s.id)}" aria-pressed="${s.id === state.stopId}">
+    .map((s) => {
+      const near = s.landmarks[0];
+      const role =
+        s.order === 1
+          ? 'North terminal'
+          : s.order === stops.length
+            ? 'South terminal'
+            : `${near.walkMinutes} min walk`;
+      const active = s.id === state.stopId;
+      return `
+        <button type="button" class="stop-node${active ? ' is-active' : ''}" data-stop="${escapeHtml(s.id)}" aria-pressed="${active}">
           <span class="stop-dot">${s.order}</span>
-          <span class="stop-name">${escapeHtml(s.name)}</span>
-        </button>`,
-    )
+          <span class="stop-body">
+            <span class="stop-name">${escapeHtml(s.name)}</span>
+            <span class="stop-near">${escapeHtml(near.name)} · ${escapeHtml(role)}</span>
+          </span>
+          <span class="stop-you" aria-hidden="true">You are here</span>
+        </button>`;
+    })
     .join('');
 
   // Build the static page shell once. Dynamic regions are filled below.
@@ -162,6 +174,7 @@ export function mountApp(root: HTMLElement): void {
 
       <section class="hero" aria-label="Current check">
         <div class="hero-context">
+          <svg class="hero-pin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6-5.4-6-10a6 6 0 0 1 12 0c0 4.6-6 10-6 10z" /><circle cx="12" cy="11" r="2.2" /></svg>
           <span class="hero-context-label">Checking a ride at</span>
           <strong id="hero-stop">${escapeHtml(currentStop().name)}</strong>
           <span class="hero-arrow" aria-hidden="true">→</span>
@@ -177,9 +190,15 @@ export function mountApp(root: HTMLElement): void {
       <section class="flow" aria-label="How to check a signboard">
         <article class="step">
           <div class="step-head"><span class="step-no">1</span><h2>Pick your stop</h2></div>
-          <p class="step-note">Tap the station where you are boarding.</p>
-          <div class="corridor-line" id="stop-line" role="group" aria-label="Choose your stop">
-            <div class="corridor-track">${stopNodes}</div>
+          <p class="step-note">Tap your station on the route map.</p>
+          <div class="route-map" id="stop-line" role="group" aria-label="Choose your stop">
+            <div class="route-map-head">
+              <span class="route-map-name">${escapeHtml(dataset.meta.name)}</span>
+              <span class="route-map-compass" aria-hidden="true">N
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6" /></svg>
+              </span>
+            </div>
+            <div class="route-stops">${stopNodes}</div>
           </div>
           <div class="landmarks" id="landmarks" aria-label="Nearby landmarks"></div>
         </article>
@@ -278,7 +297,7 @@ export function mountApp(root: HTMLElement): void {
       node.classList.toggle('is-active', active);
       node.setAttribute('aria-pressed', String(active));
       if (active && centerActive) {
-        node.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+        node.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       }
     }
 
@@ -468,7 +487,7 @@ export function mountApp(root: HTMLElement): void {
     // Event delegation: one listener handles every dynamic button.
     const target = event.target as HTMLElement;
 
-    // Stop node on the corridor line.
+    // Stop node on the route map.
     const stopBtn = target.closest<HTMLButtonElement>('[data-stop]');
     if (stopBtn?.dataset.stop) {
       setStop(stopBtn.dataset.stop);
