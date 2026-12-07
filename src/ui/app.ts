@@ -1,6 +1,14 @@
 /**
  * SignSakay — mobile-first PWA UI.
  * Thin view layer: all automata logic lives in src/engine/* (zero DOM there).
+ *
+ * Flow:
+ *   dataset JSON -> per-(stop, direction) automaton -> user input
+ *   -> verifySignboard() -> render verdict + state trace.
+ *
+ * The page is laid out as three explicit steps so a first-time commuter can
+ * follow it without instructions: pick a stop, pick a direction, type the
+ * signboard. The placard at the top echoes what the machine is reading.
  */
 
 import seed from '../../data/seed_corridor.json';
@@ -15,6 +23,7 @@ import { compileStopAutomaton, type CompiledStopAutomaton } from '../engine/comp
 import { normalizeSignboard } from '../engine/parser';
 import { verifySignboard, type VerificationResult } from '../engine/automaton';
 
+// Formal reason code -> short human label.
 const REASON_LABEL: Record<VerificationResult['reason'], string> = {
   UNIQUE_MATCH: 'Unique match',
   AMBIGUOUS_ROUTE: 'Ambiguous route',
@@ -22,15 +31,33 @@ const REASON_LABEL: Record<VerificationResult['reason'], string> = {
   EMPTY_INPUT: 'Empty input',
 };
 
+// Plain-language headline: the takeaway a commuter needs, not the engine code.
+const RESULT_HEADLINE: Record<VerificationResult['reason'], string> = {
+  UNIQUE_MATCH: 'This signboard is valid here',
+  AMBIGUOUS_ROUTE: 'This could be more than one route',
+  NO_MATCH: 'No route matches this signboard',
+  EMPTY_INPUT: 'Type the signboard to check it',
+};
+
+// One-line next action shown under the headline.
+const RESULT_HINT: Record<VerificationResult['reason'], string> = {
+  UNIQUE_MATCH: 'Board this jeepney — it matches the route below.',
+  AMBIGUOUS_ROUTE: 'Ask the driver which route they take before boarding.',
+  NO_MATCH: 'Check the spelling, or tap a suggestion below.',
+  EMPTY_INPUT: 'Enter what you read on the signboard, then tap Check.',
+};
+
+// Demo chips. Each recreates a required test scenario (T1-T6).
 const EXAMPLES: ReadonlyArray<{ label: string; stopId: string; direction: Direction; text: string }> = [
-  { label: 'MCU', stopId: 'monumento', direction: 'NORTHBOUND', text: 'MCU' },
+  { label: 'MCU · valid', stopId: 'monumento', direction: 'NORTHBOUND', text: 'MCU' },
   { label: 'Full placard', stopId: 'monumento', direction: 'NORTHBOUND', text: 'MONUMENTO - SM STA. MESA VIA ESPANA' },
-  { label: 'AVENIDA (ambiguous)', stopId: 'doroteo-jose', direction: 'NORTHBOUND', text: 'AVENIDA' },
-  { label: 'MONUMETO (typo)', stopId: 'fifth-avenue', direction: 'NORTHBOUND', text: 'MONUMETO' },
-  { label: 'XYZ123 (gibberish)', stopId: 'monumento', direction: 'SOUTHBOUND', text: 'XYZ123' },
-  { label: 'LETRE (wrong direction)', stopId: 'blumentritt', direction: 'NORTHBOUND', text: 'LETRE' },
+  { label: 'AVENIDA · ambiguous', stopId: 'doroteo-jose', direction: 'NORTHBOUND', text: 'AVENIDA' },
+  { label: 'MONUMETO · typo', stopId: 'fifth-avenue', direction: 'NORTHBOUND', text: 'MONUMETO' },
+  { label: 'XYZ123 · gibberish', stopId: 'monumento', direction: 'SOUTHBOUND', text: 'XYZ123' },
+  { label: 'LETRE · wrong way', stopId: 'blumentritt', direction: 'NORTHBOUND', text: 'LETRE' },
 ];
 
+// Escape text before inserting it into innerHTML (prevents HTML injection).
 function escapeHtml(value: string): string {
   return value.replace(/[&<>"']/g, (ch) => {
     switch (ch) {
@@ -48,11 +75,20 @@ function escapeHtml(value: string): string {
   });
 }
 
+// Show a visible symbol for the space character in the trace table.
 function displayChar(ch: string): string {
   if (ch === ' ') return '␣';
   return ch;
 }
 
+// Check / cross glyph for the verdict stamp.
+function stampIcon(accept: boolean): string {
+  return accept
+    ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7"/></svg>'
+    : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+}
+
+// Everything the UI needs to remember between renders.
 interface UiState {
   stopId: string;
   direction: Direction;
@@ -61,11 +97,14 @@ interface UiState {
 }
 
 export function mountApp(root: HTMLElement): void {
+  // Load the bundled corridor data and expand it into flat alias entries.
   const dataset = seed as unknown as CorridorDataset;
   const problems = validateCorridorDataset(dataset);
   const entries = toRouteAliasEntries(dataset);
   const stops: Stop[] = [...dataset.stops].sort((a, b) => a.order - b.order);
   const routeById = new Map(dataset.routes.map((r) => [r.id, r]));
+
+  // Automata are compiled lazily, one per (stop, direction), then cached.
   const automatonCache = new Map<string, CompiledStopAutomaton>();
 
   const state: UiState = {
@@ -75,6 +114,7 @@ export function mountApp(root: HTMLElement): void {
     result: null,
   };
 
+  // Return the cached DFA for this stop/direction, compiling it on first use.
   function automatonFor(stopId: string, direction: Direction): CompiledStopAutomaton {
     const key = `${stopId}|${direction}`;
     const cached = automatonCache.get(key);
@@ -88,11 +128,23 @@ export function mountApp(root: HTMLElement): void {
     return stops.find((s) => s.id === state.stopId) ?? stops[0];
   }
 
+  const dirMeta = dataset.directions;
+  const stopNodes = stops
+    .map(
+      (s) => `
+        <button type="button" class="stop-node${s.id === state.stopId ? ' is-active' : ''}" data-stop="${escapeHtml(s.id)}" aria-pressed="${s.id === state.stopId}">
+          <span class="stop-dot">${s.order}</span>
+          <span class="stop-name">${escapeHtml(s.name)}</span>
+        </button>`,
+    )
+    .join('');
+
+  // Build the static page shell once. Dynamic regions are filled below.
   root.innerHTML = `
     <main class="app">
-      <header class="app-header">
-        <div class="brand">
-          <span class="brand-mark" aria-hidden="true">
+      <header class="topbar">
+        <div class="wordmark">
+          <span class="wordmark-mark" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
               <path d="M3 13l1.6-4.4A2 2 0 0 1 6.5 7.2h8.2a2 2 0 0 1 1.7 1l2.4 4.1" />
               <path d="M3 13h18v4.2a1 1 0 0 1-1 1h-1.4a1 1 0 0 1-1-1V16H6.4v1.2a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z" />
@@ -100,43 +152,58 @@ export function mountApp(root: HTMLElement): void {
               <path d="M7 13V9.6M12 13V9.6M17 13V9.6" />
             </svg>
           </span>
-          <div class="brand-text">
-            <h1>SignSakay</h1>
-            <p>Jeepney signboard validator</p>
-          </div>
+          <span class="wordmark-text">
+            <span class="wordmark-name">SignSakay</span>
+            <span class="wordmark-tag">Know before you board</span>
+          </span>
         </div>
-        <p class="corridor-name">${escapeHtml(dataset.meta.name)}</p>
+        <span class="corridor-badge">${escapeHtml(dataset.meta.name)}</span>
       </header>
 
-      <section class="panel" aria-label="Route context">
-        <div class="field">
-          <label class="field-label" for="stop-select">Where are you boarding?</label>
-          <select id="stop-select" class="select">
-            ${stops
-              .map(
-                (s) =>
-                  `<option value="${escapeHtml(s.id)}"${s.id === state.stopId ? ' selected' : ''}>${s.order}. ${escapeHtml(s.name)}</option>`,
-              )
-              .join('')}
-          </select>
+      <section class="hero" aria-label="Current check">
+        <div class="hero-context">
+          <span class="hero-context-label">Checking a ride at</span>
+          <strong id="hero-stop">${escapeHtml(currentStop().name)}</strong>
+          <span class="hero-arrow" aria-hidden="true">→</span>
+          <span id="hero-dir">${escapeHtml(dirMeta[state.direction].label)}</span>
         </div>
-
-        <div class="field">
-          <span class="field-label">Direction of travel</span>
-          <div class="segmented" role="group" aria-label="Direction of travel">
-            <button type="button" class="seg-btn" data-direction="NORTHBOUND">Northbound</button>
-            <button type="button" class="seg-btn" data-direction="SOUTHBOUND">Southbound</button>
-          </div>
-          <p class="direction-hint" id="direction-hint"></p>
+        <div class="placard">
+          <span class="placard-tab" aria-hidden="true">Signboard</span>
+          <p class="placard-text is-empty" id="placard-text">What does the signboard say?</p>
         </div>
-
-        <div class="landmarks" id="landmarks" aria-label="Nearby landmarks"></div>
+        <p class="hero-help">Type the words on the front of the jeepney. SignSakay checks them against every route that serves this stop and direction.</p>
       </section>
 
-      <section class="panel" aria-label="Signboard input">
-        <div class="field">
-          <label class="field-label" for="signboard-input">What does the signboard say?</label>
+      <section class="flow" aria-label="How to check a signboard">
+        <article class="step">
+          <div class="step-head"><span class="step-no">1</span><h2>Pick your stop</h2></div>
+          <p class="step-note">Tap the station where you are boarding.</p>
+          <div class="corridor-line" id="stop-line" role="group" aria-label="Choose your stop">
+            <div class="corridor-track">${stopNodes}</div>
+          </div>
+          <div class="landmarks" id="landmarks" aria-label="Nearby landmarks"></div>
+        </article>
+
+        <article class="step">
+          <div class="step-head"><span class="step-no">2</span><h2>Choose your direction</h2></div>
+          <div class="segmented" role="group" aria-label="Direction of travel">
+            <button type="button" class="dir-btn" data-direction="NORTHBOUND">
+              <svg class="dir-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>
+              <span class="dir-label">${escapeHtml(dirMeta.NORTHBOUND.label)}</span>
+              <span class="dir-toward">toward ${escapeHtml(dirMeta.NORTHBOUND.headingToward)}</span>
+            </button>
+            <button type="button" class="dir-btn" data-direction="SOUTHBOUND">
+              <svg class="dir-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg>
+              <span class="dir-label">${escapeHtml(dirMeta.SOUTHBOUND.label)}</span>
+              <span class="dir-toward">toward ${escapeHtml(dirMeta.SOUTHBOUND.headingToward)}</span>
+            </button>
+          </div>
+        </article>
+
+        <article class="step">
+          <div class="step-head"><span class="step-no">3</span><h2>Type the signboard</h2></div>
           <div class="input-row">
+            <label class="sr-only" for="signboard-input">Signboard text</label>
             <input
               id="signboard-input"
               class="text-input"
@@ -147,18 +214,19 @@ export function mountApp(root: HTMLElement): void {
               placeholder="e.g. MCU"
               value="${escapeHtml(state.input)}"
             />
-            <button type="button" id="validate-btn" class="validate-btn">Check</button>
+            <button type="button" id="validate-btn" class="validate-btn" aria-label="Check signboard">Check</button>
           </div>
-        </div>
-
-        <div class="normalized-preview" id="normalized-preview"></div>
-
-        <div class="examples" id="examples" aria-label="Example signboards"></div>
+          <div class="normalized-preview" id="normalized-preview"></div>
+          <div class="examples-wrap">
+            <span class="examples-label">Try an example</span>
+            <div class="examples" id="examples" aria-label="Example signboards"></div>
+          </div>
+        </article>
       </section>
 
       <section class="result-region" id="result-region" aria-live="polite"></section>
 
-      <section class="panel trace-panel" id="trace-panel"></section>
+      <section class="trace-panel" id="trace-panel"></section>
 
       <footer class="app-footer">
         <p>${escapeHtml(dataset.meta.disclaimer)}</p>
@@ -167,8 +235,10 @@ export function mountApp(root: HTMLElement): void {
     </main>
   `;
 
-  const stopSelect = root.querySelector<HTMLSelectElement>('#stop-select')!;
-  const directionHint = root.querySelector<HTMLElement>('#direction-hint')!;
+  // Cache the elements we update often.
+  const heroStop = root.querySelector<HTMLElement>('#hero-stop')!;
+  const heroDir = root.querySelector<HTMLElement>('#hero-dir')!;
+  const placardText = root.querySelector<HTMLElement>('#placard-text')!;
   const landmarks = root.querySelector<HTMLElement>('#landmarks')!;
   const input = root.querySelector<HTMLInputElement>('#signboard-input')!;
   const normalizedPreview = root.querySelector<HTMLElement>('#normalized-preview')!;
@@ -176,60 +246,96 @@ export function mountApp(root: HTMLElement): void {
   const resultRegion = root.querySelector<HTMLElement>('#result-region')!;
   const tracePanel = root.querySelector<HTMLElement>('#trace-panel')!;
 
+  // Highlight the active direction button and echo it in the hero.
   function renderDirection(): void {
-    directionHint.textContent = `Heading toward ${dataset.directions[state.direction].headingToward}`;
-    for (const btn of root.querySelectorAll<HTMLButtonElement>('.seg-btn')) {
-      btn.classList.toggle('is-active', btn.dataset.direction === state.direction);
+    heroDir.textContent = dirMeta[state.direction].label;
+    for (const btn of root.querySelectorAll<HTMLButtonElement>('.dir-btn')) {
+      const active = btn.dataset.direction === state.direction;
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-pressed', String(active));
     }
   }
 
-  function renderStopMeta(): void {
+  // Reflect the input in the big placard, or show the prompt when empty.
+  function renderPlacard(): void {
+    const { normalized } = normalizeSignboard(state.input);
+    if (normalized === '') {
+      placardText.textContent = 'What does the signboard say?';
+      placardText.classList.add('is-empty');
+      return;
+    }
+    placardText.textContent = normalized;
+    placardText.classList.remove('is-empty');
+  }
+
+  // Highlight the active stop, show its landmarks, and refresh the hero.
+  function renderStopMeta(centerActive = false): void {
     const stop = currentStop();
+    heroStop.textContent = stop.name;
+
+    for (const node of root.querySelectorAll<HTMLButtonElement>('.stop-node')) {
+      const active = node.dataset.stop === state.stopId;
+      node.classList.toggle('is-active', active);
+      node.setAttribute('aria-pressed', String(active));
+      if (active && centerActive) {
+        node.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+      }
+    }
+
     landmarks.innerHTML = stop.landmarks
       .map(
         (lm) =>
           `<span class="chip"><span class="chip-name">${escapeHtml(lm.name)}</span><span class="chip-meta">${lm.walkMinutes} min walk</span></span>`,
       )
       .join('');
+
     renderDirection();
+    renderPlacard();
   }
 
+  // Render the demo scenario chips (T1-T6 shortcuts).
   function renderExamples(): void {
     examples.innerHTML = EXAMPLES.map(
       (ex, i) => `<button type="button" class="example-chip" data-example="${i}">${escapeHtml(ex.label)}</button>`,
     ).join('');
   }
 
+  // Live preview: how the machine reads the signboard, plus stripped characters.
   function renderNormalizedPreview(): void {
     const { normalized, removedChars } = normalizeSignboard(state.input);
     if (normalized === '') {
-      normalizedPreview.innerHTML = '<span class="muted">Normalized (ν): —</span>';
+      normalizedPreview.innerHTML = '<span class="muted">Reads as: —</span>';
       return;
     }
     const removed = removedChars.length
       ? ` <span class="removed">stripped: ${removedChars.map((c) => escapeHtml(c)).join(' ')}</span>`
       : '';
-    normalizedPreview.innerHTML = `<span class="preview-label">ν</span><code class="preview-code">${escapeHtml(normalized)}</code>${removed}`;
+    normalizedPreview.innerHTML = `<span class="preview-label">Reads as</span><code class="preview-code">${escapeHtml(normalized)}</code>${removed}`;
   }
 
+  // One route badge: route ID plus its human-readable name.
   function routeChip(routeId: string): string {
     const route = routeById.get(routeId);
     return `<span class="route-chip"><span class="route-id">${escapeHtml(routeId)}</span><span class="route-name">${escapeHtml(route?.name ?? 'Unknown route')}</span></span>`;
   }
 
+  // Build the verdict card, or the "nothing checked yet" invitation.
   function renderResult(): void {
     const result = state.result;
     if (!result) {
       resultRegion.innerHTML = `
         <div class="empty-state">
-          <p class="empty-title">Ready to check</p>
-          <p class="muted">Type what you read on the jeepney signboard, then tap Check. Verdicts are computed by the Moore FST for the selected stop and direction.</p>
+          <p class="empty-eyebrow">Verdict</p>
+          <p class="empty-title">Nothing checked yet</p>
+          <p class="empty-copy">Follow steps 1–3 above. The result appears here the moment you type a signboard.</p>
         </div>`;
       return;
     }
 
     const isAccept = result.status === 'ACCEPT';
     const automaton = automatonFor(state.stopId, state.direction);
+    const headline = RESULT_HEADLINE[result.reason];
+    const hint = RESULT_HINT[result.reason];
     const reasonLabel = REASON_LABEL[result.reason];
 
     const routeSection = result.matchedRoutes.length
@@ -258,21 +364,26 @@ export function mountApp(root: HTMLElement): void {
     resultRegion.innerHTML = `
       <div class="verdict ${isAccept ? 'accept' : 'reject'}">
         <div class="verdict-head">
-          <span class="verdict-status">${result.status}</span>
-          <span class="reason-pill">${reasonLabel}</span>
+          <span class="verdict-stamp">${stampIcon(isAccept)}</span>
+          <div class="verdict-head-main">
+            <p class="verdict-headline">${escapeHtml(headline)}</p>
+            <span class="reason-pill">${result.status} · ${reasonLabel}</span>
+          </div>
         </div>
-        <p class="verdict-input"><span class="muted">input</span> <code>${escapeHtml(result.normalizedInput || '—')}</code></p>
+        <p class="verdict-hint">${escapeHtml(hint)}</p>
+        <p class="verdict-input"><span class="muted">You typed</span> <code>${escapeHtml(result.normalizedInput || '—')}</code></p>
         ${routeSection}
         ${fuzzySection}
         <dl class="stats-grid">
           <div><dt>Final state</dt><dd>${escapeHtml(result.finalStateName)}</dd></div>
-          <div><dt>|Q|</dt><dd>${automaton.stats.stateCount}</dd></div>
+          <div><dt>States</dt><dd>${automaton.stats.stateCount}</dd></div>
           <div><dt>Patterns</dt><dd>${automaton.stats.patternCount}</dd></div>
           <div><dt>Failure jumps</dt><dd>${result.failureJumps}</dd></div>
         </dl>
       </div>`;
   }
 
+  // Build the collapsible state-trace table for the last verification.
   function renderTrace(): void {
     const result = state.result;
     const automaton = automatonFor(state.stopId, state.direction);
@@ -313,6 +424,7 @@ export function mountApp(root: HTMLElement): void {
       </details>`;
   }
 
+  // Run the FST for the current input, then repaint the result and trace.
   function runVerify(): void {
     const automaton = automatonFor(state.stopId, state.direction);
     state.result = verifySignboard(automaton, state.input);
@@ -320,9 +432,11 @@ export function mountApp(root: HTMLElement): void {
     renderTrace();
   }
 
+  // Read the input box: verify when non-empty, clear the panels when blank.
   function syncFromInput(): void {
     state.input = input.value;
     renderNormalizedPreview();
+    renderPlacard();
     if (state.input.trim() === '') {
       state.result = null;
       renderResult();
@@ -332,15 +446,16 @@ export function mountApp(root: HTMLElement): void {
     }
   }
 
+  // Change stop, reset the verdict, and re-verify the current input.
   function setStop(stopId: string): void {
     if (!stops.some((s) => s.id === stopId)) return;
     state.stopId = stopId;
-    stopSelect.value = stopId;
     state.result = null;
-    renderStopMeta();
+    renderStopMeta(true);
     syncFromInput();
   }
 
+  // Change direction, reset the verdict, and re-verify the current input.
   function setDirection(direction: Direction): void {
     state.direction = direction;
     state.result = null;
@@ -349,16 +464,25 @@ export function mountApp(root: HTMLElement): void {
   }
 
   // ---- events ----
-  stopSelect.addEventListener('change', () => setStop(stopSelect.value));
-
   root.addEventListener('click', (event) => {
+    // Event delegation: one listener handles every dynamic button.
     const target = event.target as HTMLElement;
+
+    // Stop node on the corridor line.
+    const stopBtn = target.closest<HTMLButtonElement>('[data-stop]');
+    if (stopBtn?.dataset.stop) {
+      setStop(stopBtn.dataset.stop);
+      return;
+    }
+
+    // Direction toggle.
     const directionBtn = target.closest<HTMLButtonElement>('[data-direction]');
     if (directionBtn) {
       setDirection(directionBtn.dataset.direction as Direction);
       return;
     }
 
+    // "Did you mean...?" suggestion: fill the input and re-run.
     const fillBtn = target.closest<HTMLButtonElement>('[data-fill]');
     if (fillBtn) {
       input.value = fillBtn.dataset.fill ?? '';
@@ -367,20 +491,21 @@ export function mountApp(root: HTMLElement): void {
       return;
     }
 
+    // Demo scenario chip: apply its stop, direction, and signboard text.
     const exampleBtn = target.closest<HTMLButtonElement>('[data-example]');
     if (exampleBtn) {
       const ex = EXAMPLES[Number(exampleBtn.dataset.example)];
       if (ex) {
         state.direction = ex.direction;
         state.stopId = ex.stopId;
-        stopSelect.value = ex.stopId;
         input.value = ex.text;
-        renderStopMeta();
+        renderStopMeta(true);
         syncFromInput();
       }
       return;
     }
 
+    // Check button: re-run and bring the verdict into view.
     if (target.closest('#validate-btn')) {
       syncFromInput();
       resultRegion.scrollIntoView({ behavior: 'smooth', block: 'nearest' });

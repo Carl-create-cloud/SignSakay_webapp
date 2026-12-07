@@ -1,3 +1,4 @@
+# Build the Vite app and publish dist/ to GitHub Pages on every push to main.
 name: Deploy to GitHub Pages
 
 on:
@@ -5,6 +6,7 @@ on:
     branches: [main]
   workflow_dispatch:
 
+# Required for the Pages upload + OIDC deployment.
 permissions:
   contents: read
   pages: write

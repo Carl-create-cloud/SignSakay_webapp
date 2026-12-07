@@ -22,3 +22,6 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Office temp/lock files (e.g. Word ~$document.docx)
+~$*

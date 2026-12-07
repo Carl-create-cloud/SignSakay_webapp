@@ -22,6 +22,11 @@ TypeScript + Vite, vanilla DOM (no UI framework). Engine and baselines are pure 
 zero DOM/browser dependencies, so the Vite UI and the Node (`tsx`) test/benchmark runners share the
 exact same code.
 
+The UI is a three-step flow — pick a stop, choose a direction, type the signboard — with a
+signboard placard that echoes the normalized text and a plain-language verdict. Display and body
+fonts (Anton, Instrument Sans, JetBrains Mono) are bundled via `@fontsource`, so the app keeps its
+look offline.
+
 ## Project layout
 
 ```
@@ -39,8 +44,8 @@ src/
     kmpMatcher.ts       # O(k·(n+m))
     trieMatcher.ts      # O(n·m) (no failure links)
   ui/
-    app.ts              # mobile-first view layer
-    styles.css          # max-width 480px, light/dark
+    app.ts              # three-step view layer (placard, controls, verdict, trace)
+    styles.css          # design system, responsive, light/dark
   main.ts               # mounts UI + registers service worker
 public/
   manifest.webmanifest  # installable PWA
