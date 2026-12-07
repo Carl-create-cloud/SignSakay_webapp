@@ -1,0 +1,19 @@
+{
+  "name": "SignSakay — Jeepney Signboard Validator",
+  "short_name": "SignSakay",
+  "description": "Validate Metro Manila jeepney signboards along the Rizal Avenue – EDSA Taft corridor with a Moore finite state transducer.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0a0f1c",
+  "theme_color": "#0a0f1c",
+  "icons": [
+    {
+      "src": "favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
