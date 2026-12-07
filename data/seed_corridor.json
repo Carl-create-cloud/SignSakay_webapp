@@ -1,0 +1,181 @@
+{
+  "meta": {
+    "corridorId": "rizal-ave-edsa-taft",
+    "name": "Rizal Avenue – EDSA Taft Corridor",
+    "terminals": { "north": "Monumento / MCU", "south": "Baclaran" },
+    "disclaimer": "Illustrative pilot dataset for an academic automata-theory project. Signboard validity is approximate and must not be used as the sole basis for real commuting decisions."
+  },
+  "directions": {
+    "NORTHBOUND": { "label": "Northbound", "headingToward": "Monumento / MCU" },
+    "SOUTHBOUND": { "label": "Southbound", "headingToward": "Baclaran" }
+  },
+  "stops": [
+    {
+      "id": "monumento",
+      "name": "Monumento",
+      "order": 1,
+      "landmarks": [
+        { "name": "MCU Gate", "type": "school", "walkMinutes": 3 },
+        { "name": "Monumento Circle", "type": "landmark", "walkMinutes": 1 },
+        { "name": "Victory Mall", "type": "mall", "walkMinutes": 4 }
+      ]
+    },
+    {
+      "id": "fifth-avenue",
+      "name": "5th Avenue",
+      "order": 2,
+      "landmarks": [
+        { "name": "5th Avenue LRT Station", "type": "transit", "walkMinutes": 1 },
+        { "name": "Caloocan City Hall", "type": "government", "walkMinutes": 6 },
+        { "name": "Sangandaan Market", "type": "market", "walkMinutes": 8 }
+      ]
+    },
+    {
+      "id": "blumentritt",
+      "name": "Blumentritt",
+      "order": 3,
+      "landmarks": [
+        { "name": "Blumentritt LRT Station", "type": "transit", "walkMinutes": 1 },
+        { "name": "Blumentritt Market", "type": "market", "walkMinutes": 3 },
+        { "name": "Chinese General Hospital", "type": "hospital", "walkMinutes": 7 }
+      ]
+    },
+    {
+      "id": "tayuman",
+      "name": "Tayuman",
+      "order": 4,
+      "landmarks": [
+        { "name": "Tayuman LRT Station", "type": "transit", "walkMinutes": 1 },
+        { "name": "Jose R. Reyes Memorial Medical Center", "type": "hospital", "walkMinutes": 5 },
+        { "name": "SM San Lazaro", "type": "mall", "walkMinutes": 9 }
+      ]
+    },
+    {
+      "id": "doroteo-jose",
+      "name": "Doroteo Jose / Avenida",
+      "order": 5,
+      "landmarks": [
+        { "name": "Doroteo Jose LRT Station", "type": "transit", "walkMinutes": 1 },
+        { "name": "Isetann Avenida", "type": "mall", "walkMinutes": 2 },
+        { "name": "Avenida Shopping Strip", "type": "commercial", "walkMinutes": 2 }
+      ]
+    },
+    {
+      "id": "carriedo",
+      "name": "Carriedo / Quiapo",
+      "order": 6,
+      "landmarks": [
+        { "name": "Carriedo LRT Station", "type": "transit", "walkMinutes": 1 },
+        { "name": "Quiapo Church", "type": "landmark", "walkMinutes": 4 },
+        { "name": "Plaza Miranda", "type": "landmark", "walkMinutes": 4 }
+      ]
+    },
+    {
+      "id": "lawton",
+      "name": "Lawton",
+      "order": 7,
+      "landmarks": [
+        { "name": "Lawton Park n Ride", "type": "transit", "walkMinutes": 1 },
+        { "name": "Liwasang Bonifacio", "type": "landmark", "walkMinutes": 3 },
+        { "name": "Manila City Hall", "type": "government", "walkMinutes": 5 }
+      ]
+    },
+    {
+      "id": "taft-edsa",
+      "name": "EDSA Taft",
+      "order": 8,
+      "landmarks": [
+        { "name": "EDSA Taft MRT/LRT Station", "type": "transit", "walkMinutes": 1 },
+        { "name": "Metropoint Mall", "type": "mall", "walkMinutes": 2 },
+        { "name": "Pasay Rotonda", "type": "landmark", "walkMinutes": 3 }
+      ]
+    },
+    {
+      "id": "baclaran",
+      "name": "Baclaran",
+      "order": 9,
+      "landmarks": [
+        { "name": "Baclaran Church", "type": "landmark", "walkMinutes": 2 },
+        { "name": "Baclaran Market", "type": "market", "walkMinutes": 3 },
+        { "name": "Heritage Hotel", "type": "hotel", "walkMinutes": 5 }
+      ]
+    }
+  ],
+  "routes": [
+    { "id": "R1", "name": "MCU – Baclaran via Avenida", "description": "Runs the full Rizal Avenue – Taft spine between MCU (Monumento) and Baclaran via Avenida." },
+    { "id": "R2", "name": "Letre – Baclaran via Avenida", "description": "Starts in Letre (Caloocan) and follows Avenida south to Baclaran." },
+    { "id": "R3", "name": "SM Sta. Mesa – Avenida via Espana", "description": "East-west feeder linking SM Sta. Mesa and Espana to the Avenida corridor." },
+    { "id": "R4", "name": "Baclaran – Blumentritt via Sta. Mesa", "description": "Crosses Sta. Mesa to connect Blumentritt and Baclaran." },
+    { "id": "R5", "name": "Monumento – Lawton via Carriedo", "description": "Short north-south run between Monumento and Lawton via Carriedo." },
+    { "id": "R6", "name": "EDSA Taft – Quiapo via Avenida", "description": "Connects EDSA Taft to Quiapo along Avenida." }
+  ],
+  "aliases": [
+    { "id": "A01", "routeId": "R1", "alias": "MCU", "directions": ["NORTHBOUND"], "stopIds": ["monumento"] },
+    { "id": "A02", "routeId": "R3", "alias": "MONUMENTO - SM STA. MESA VIA ESPANA", "directions": ["NORTHBOUND"], "stopIds": ["monumento"] },
+    { "id": "A03", "routeId": "R1", "alias": "BACLARAN", "directions": ["SOUTHBOUND"], "stopIds": ["monumento"] },
+    { "id": "A04", "routeId": "R5", "alias": "MONUMENTO - LAWTON VIA CARRIEDO", "directions": ["NORTHBOUND"], "stopIds": ["monumento"] },
+    { "id": "A05", "routeId": "R5", "alias": "LAWTON", "directions": ["SOUTHBOUND"], "stopIds": ["monumento"] },
+    { "id": "A06", "routeId": "R3", "alias": "SM STA. MESA", "directions": ["SOUTHBOUND"], "stopIds": ["monumento"] },
+    { "id": "A07", "routeId": "R2", "alias": "LETRE", "directions": ["NORTHBOUND"], "stopIds": ["monumento"] },
+
+    { "id": "A08", "routeId": "R1", "alias": "MCU", "directions": ["NORTHBOUND"], "stopIds": ["fifth-avenue"] },
+    { "id": "A09", "routeId": "R1", "alias": "MONUMENTO", "directions": ["NORTHBOUND"], "stopIds": ["fifth-avenue"] },
+    { "id": "A10", "routeId": "R2", "alias": "LETRE", "directions": ["NORTHBOUND"], "stopIds": ["fifth-avenue"] },
+    { "id": "A11", "routeId": "R1", "alias": "BACLARAN VIA AVENIDA", "directions": ["SOUTHBOUND"], "stopIds": ["fifth-avenue"] },
+    { "id": "A12", "routeId": "R2", "alias": "BACLARAN VIA LETRE", "directions": ["SOUTHBOUND"], "stopIds": ["fifth-avenue"] },
+    { "id": "A13", "routeId": "R5", "alias": "LAWTON VIA CARRIEDO", "directions": ["SOUTHBOUND"], "stopIds": ["fifth-avenue"] },
+    { "id": "A14", "routeId": "R3", "alias": "SM STA. MESA VIA ESPANA", "directions": ["SOUTHBOUND"], "stopIds": ["fifth-avenue"] },
+
+    { "id": "A15", "routeId": "R4", "alias": "BLUMENTRITT", "directions": ["NORTHBOUND"], "stopIds": ["blumentritt"] },
+    { "id": "A16", "routeId": "R1", "alias": "MONUMENTO", "directions": ["NORTHBOUND"], "stopIds": ["blumentritt"] },
+    { "id": "A17", "routeId": "R1", "alias": "BACLARAN", "directions": ["SOUTHBOUND"], "stopIds": ["blumentritt"] },
+    { "id": "A18", "routeId": "R2", "alias": "LETRE", "directions": ["SOUTHBOUND"], "stopIds": ["blumentritt"] },
+    { "id": "A19", "routeId": "R4", "alias": "BACLARAN VIA STA. MESA", "directions": ["SOUTHBOUND"], "stopIds": ["blumentritt"] },
+    { "id": "A20", "routeId": "R4", "alias": "STA. MESA", "directions": ["SOUTHBOUND"], "stopIds": ["blumentritt"] },
+
+    { "id": "A21", "routeId": "R1", "alias": "MCU", "directions": ["NORTHBOUND"], "stopIds": ["tayuman"] },
+    { "id": "A22", "routeId": "R2", "alias": "LETRE", "directions": ["NORTHBOUND"], "stopIds": ["tayuman"] },
+    { "id": "A23", "routeId": "R1", "alias": "BACLARAN VIA AVENIDA", "directions": ["SOUTHBOUND"], "stopIds": ["tayuman"] },
+    { "id": "A24", "routeId": "R2", "alias": "BACLARAN VIA LETRE", "directions": ["SOUTHBOUND"], "stopIds": ["tayuman"] },
+    { "id": "A25", "routeId": "R4", "alias": "BACLARAN VIA STA. MESA", "directions": ["SOUTHBOUND"], "stopIds": ["tayuman"] },
+    { "id": "A26", "routeId": "R5", "alias": "LAWTON", "directions": ["SOUTHBOUND"], "stopIds": ["tayuman"] },
+
+    { "id": "A27", "routeId": "R1", "alias": "AVENIDA", "directions": ["NORTHBOUND", "SOUTHBOUND"], "stopIds": ["doroteo-jose"] },
+    { "id": "A28", "routeId": "R2", "alias": "AVENIDA", "directions": ["NORTHBOUND", "SOUTHBOUND"], "stopIds": ["doroteo-jose"] },
+    { "id": "A29", "routeId": "R3", "alias": "MONUMENTO - SM STA. MESA VIA ESPANA", "directions": ["NORTHBOUND"], "stopIds": ["doroteo-jose"] },
+    { "id": "A30", "routeId": "R1", "alias": "MCU", "directions": ["NORTHBOUND"], "stopIds": ["doroteo-jose"] },
+    { "id": "A31", "routeId": "R2", "alias": "LETRE", "directions": ["NORTHBOUND"], "stopIds": ["doroteo-jose"] },
+    { "id": "A32", "routeId": "R6", "alias": "QUIAPO", "directions": ["NORTHBOUND"], "stopIds": ["doroteo-jose"] },
+    { "id": "A33", "routeId": "R1", "alias": "BACLARAN", "directions": ["SOUTHBOUND"], "stopIds": ["doroteo-jose"] },
+    { "id": "A34", "routeId": "R2", "alias": "BACLARAN VIA LETRE", "directions": ["SOUTHBOUND"], "stopIds": ["doroteo-jose"] },
+    { "id": "A35", "routeId": "R6", "alias": "EDSA TAFT", "directions": ["SOUTHBOUND"], "stopIds": ["doroteo-jose"] },
+
+    { "id": "A36", "routeId": "R5", "alias": "MONUMENTO VIA CARRIEDO", "directions": ["NORTHBOUND"], "stopIds": ["carriedo"] },
+    { "id": "A37", "routeId": "R6", "alias": "QUIAPO", "directions": ["NORTHBOUND"], "stopIds": ["carriedo"] },
+    { "id": "A38", "routeId": "R1", "alias": "MCU", "directions": ["NORTHBOUND"], "stopIds": ["carriedo"] },
+    { "id": "A39", "routeId": "R5", "alias": "LAWTON", "directions": ["SOUTHBOUND"], "stopIds": ["carriedo"] },
+    { "id": "A40", "routeId": "R1", "alias": "BACLARAN VIA AVENIDA", "directions": ["SOUTHBOUND"], "stopIds": ["carriedo"] },
+    { "id": "A41", "routeId": "R6", "alias": "EDSA TAFT VIA AVENIDA", "directions": ["SOUTHBOUND"], "stopIds": ["carriedo"] },
+
+    { "id": "A42", "routeId": "R5", "alias": "MONUMENTO", "directions": ["NORTHBOUND"], "stopIds": ["lawton"] },
+    { "id": "A43", "routeId": "R1", "alias": "MCU", "directions": ["NORTHBOUND"], "stopIds": ["lawton"] },
+    { "id": "A44", "routeId": "R6", "alias": "QUIAPO", "directions": ["NORTHBOUND"], "stopIds": ["lawton"] },
+    { "id": "A45", "routeId": "R5", "alias": "LAWTON", "directions": ["SOUTHBOUND"], "stopIds": ["lawton"] },
+    { "id": "A46", "routeId": "R1", "alias": "BACLARAN", "directions": ["SOUTHBOUND"], "stopIds": ["lawton"] },
+    { "id": "A47", "routeId": "R6", "alias": "EDSA TAFT", "directions": ["SOUTHBOUND"], "stopIds": ["lawton"] },
+
+    { "id": "A48", "routeId": "R6", "alias": "QUIAPO VIA AVENIDA", "directions": ["NORTHBOUND"], "stopIds": ["taft-edsa"] },
+    { "id": "A49", "routeId": "R1", "alias": "MONUMENTO", "directions": ["NORTHBOUND"], "stopIds": ["taft-edsa"] },
+    { "id": "A50", "routeId": "R4", "alias": "BLUMENTRITT", "directions": ["NORTHBOUND"], "stopIds": ["taft-edsa"] },
+    { "id": "A51", "routeId": "R6", "alias": "EDSA TAFT", "directions": ["SOUTHBOUND"], "stopIds": ["taft-edsa"] },
+    { "id": "A52", "routeId": "R1", "alias": "BACLARAN", "directions": ["SOUTHBOUND"], "stopIds": ["taft-edsa"] },
+    { "id": "A53", "routeId": "R4", "alias": "BACLARAN VIA STA. MESA", "directions": ["SOUTHBOUND"], "stopIds": ["taft-edsa"] },
+
+    { "id": "A54", "routeId": "R1", "alias": "MONUMENTO", "directions": ["NORTHBOUND"], "stopIds": ["baclaran"] },
+    { "id": "A55", "routeId": "R1", "alias": "MCU VIA AVENIDA", "directions": ["NORTHBOUND"], "stopIds": ["baclaran"] },
+    { "id": "A56", "routeId": "R2", "alias": "LETRE", "directions": ["NORTHBOUND"], "stopIds": ["baclaran"] },
+    { "id": "A57", "routeId": "R2", "alias": "BLUMENTRITT VIA AVENIDA", "directions": ["NORTHBOUND"], "stopIds": ["baclaran"] },
+    { "id": "A58", "routeId": "R4", "alias": "BLUMENTRITT", "directions": ["NORTHBOUND"], "stopIds": ["baclaran"] },
+    { "id": "A59", "routeId": "R4", "alias": "BACLARAN VIA STA. MESA", "directions": ["SOUTHBOUND"], "stopIds": ["baclaran"] }
+  ]
+}
